@@ -1,0 +1,192 @@
+import React, { useMemo, useState, useEffect } from "react"; import { motion } from "framer-motion"; import { BookOpen, Feather, Mail, Coffee, Heart, Download, Share2, X, Search, ChevronRight, Menu, Moon, Sun, Github, Instagram, Twitter, Send, Wallet } from "lucide-react"; import { Button } from "@/components/ui/button"; import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"; import { Input } from "@/components/ui/input"; import { Textarea } from "@/components/ui/textarea";
+
+/* 🚀 Sitio web minimalista para lanzar un libro por capítulos con opción de colaboración.
+
+🔧 ¿Cómo personalizar?
+
+Cambia los valores en CONFIG (título, alias, links de donación, redes).
+
+Agrega/edita capítulos en CHAPTERS (cada entrada puede publicarse cuando published: true).
+
+Botón "Descargar" puede apuntar a tu PDF/EPUB cuando lo tengas.
+
+El formulario de newsletter guarda emails en localStorage por ahora (o cambia onSubmit por tu proveedor – p.ej., Mailchimp, Brevo).
+
+
+🧪 Esta plantilla es de un solo archivo y usa Tailwind + shadcn/ui + Framer Motion. ✅ Diseño oscuro/minimalista, responsivo y accesible. */
+
+const CONFIG = { siteTitle: "Yo, la Sombra", tagline: "Una travesía por el inframundo, capítulo a capítulo.", alias: "@LaSombra", // tu alias público heroImage: "https://images.unsplash.com/photo-1520975934061-8c5ae80d40bf?q=80&w=1600&auto=format&fit=crop", // opcional: reemplaza por tu portada donate: { mercadoPago: "https://mpago.la/tu-enlace", // reemplaza con tu link de pago compartido paypal: "https://paypal.me/tu_alias", // opcional buymeacoffee: "https://www.buymeacoffee.com/tu_alias", // opcional }, socials: { instagram: "https://instagram.com/tu_alias", twitter: "https://x.com/tu_alias", github: "https://github.com/tu_usuario", // si vas a publicar el código }, downloadUrl: "#", // cuando tengas el libro completo: /tu-libro.pdf o link externo };
+
+// 📝 Coloca aquí tus capítulos. published: false los oculta hasta que quieras lanzarlos. const CHAPTERS = [ { id: 1, title: "Prólogo — Yo, la Sombra", excerpt: "La muerte huele a hierro y desinfectante. Desde un hospital, una sombra toma una decisión que cambiará el destino de un alma…", html: <p>La muerte huele a hierro y desinfectante. Estoy en un hospital, ese umbral donde la vida se tambalea. Yo, una sombra sin rostro, me deslizo por pasillos que no me pertenecen...</p> <p>De este lugar me llevo un latido, y con él, una promesa.</p>, publishedAt: "2025-09-03", published: true, }, { id: 2, title: "Capítulo 1 — El faro", excerpt: "Un faro en el hielo, un diablo sin memoria, y un llamado que no sabe de cielos.", html: <p>El faro es un hueso de luz clavado en la noche. A su sombra, un diablo mira sin ver, y sin embargo, todo lo ve.</p>, publishedAt: "2025-09-10", published: false, // pásalo a true cuando quieras lanzar }, ];
+
+const Section = ({ id, children, className = "" }) => (
+
+  <section id={id} className={`scroll-mt-24 ${className}`}> {children} </section>
+);const useDarkMode = () => { const [dark, setDark] = useState(true); useEffect(() => { const saved = localStorage.getItem("theme"); const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; const initial = saved ? saved === "dark" : prefersDark; setDark(initial); }, []); useEffect(() => { document.documentElement.classList.toggle("dark", dark); localStorage.setItem("theme", dark ? "dark" : "light"); }, [dark]); return [dark, setDark]; };
+
+const Newsletter = () => { const [email, setEmail] = useState(""); const [ok, setOk] = useState(false); const onSubmit = (e) => { e.preventDefault(); if (!email) return; // Provisorio: guarda en localStorage para que puedas exportar luego. const list = JSON.parse(localStorage.getItem("subs") || "[]"); list.push({ email, at: new Date().toISOString() }); localStorage.setItem("subs", JSON.stringify(list)); setOk(true); setEmail(""); }; return ( <Card className="bg-white/5 border-white/10"> <CardHeader> <CardTitle className="text-xl">Suscríbete y recibe nuevos capítulos</CardTitle> </CardHeader> <CardContent> <form onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-3"> <Input type="email" placeholder="tu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className="bg-black/30 border-white/10" required /> <Button type="submit" className="rounded-2xl"> <Send className="mr-2 h-4 w-4"/> Suscribirme</Button> </form> {ok && ( <p className="mt-2 text-sm text-emerald-400">¡Listo! Te avisaré cuando publique.</p> )} <p className="mt-3 text-xs text-white/60">Privacidad: solo usaré tu correo para avisarte de nuevos capítulos. Puedes borrarte cuando quieras.</p> </CardContent> </Card> ); };
+
+const DonationButtons = () => { const hasAny = Object.values(CONFIG.donate).some(Boolean); if (!hasAny) return null; return ( <div className="flex flex-wrap gap-3"> {CONFIG.donate.mercadoPago && ( <Button asChild className="rounded-2xl"> <a href={CONFIG.donate.mercadoPago} target="_blank" rel="noreferrer"> <Wallet className="mr-2 h-4 w-4"/> Colaborar (Mercado Pago) </a> </Button> )} {CONFIG.donate.paypal && ( <Button variant="secondary" asChild className="rounded-2xl"> <a href={CONFIG.donate.paypal} target="_blank" rel="noreferrer"> <Coffee className="mr-2 h-4 w-4"/> PayPal </a> </Button> )} {CONFIG.donate.buymeacoffee && ( <Button variant="outline" asChild className="rounded-2xl"> <a href={CONFIG.donate.buymeacoffee} target="_blank" rel="noreferrer"> <Heart className="mr-2 h-4 w-4"/> Invítame un café </a> </Button> )} </div> ); };
+
+const ChapterCard = ({ ch, onOpen }) => ( <Card className="bg-white/5 border-white/10 hover:border-white/20 transition-all group"> <CardHeader> <CardTitle className="text-lg flex items-center justify-between"> <span>{ch.title}</span> <span className="text-xs text-white/50">{new Date(ch.publishedAt).toLocaleDateString()}</span> </CardTitle> </CardHeader> <CardContent> <p className="text-white/80 text-sm">{ch.excerpt}</p> <div className="mt-4 flex items-center gap-2"> <Button onClick={() => onOpen(ch)} className="rounded-2xl">Leer <ChevronRight className="ml-2 h-4 w-4"/></Button> <span className="text-xs text-white/60">{CONFIG.alias}</span> </div> </CardContent> </Card> );
+
+const ReaderModal = ({ open, onClose, chapter }) => { useEffect(() => { const onEsc = (e) => e.key === "Escape" && onClose(); document.addEventListener("keydown", onEsc); return () => document.removeEventListener("keydown", onEsc); }, [onClose]);
+
+if (!open || !chapter) return null; return ( <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur"> <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="relative w-full max-w-3xl"> <Card className="bg-zinc-900 border-white/10"> <CardHeader> <div className="flex items-start justify-between gap-4"> <div> <CardTitle className="text-2xl">{chapter.title}</CardTitle> <p className="text-xs text-white/60 mt-1">Publicado el {new Date(chapter.publishedAt).toLocaleDateString()}</p> </div> <Button variant="ghost" onClick={onClose} className="rounded-full" aria-label="Cerrar"> <X className="h-5 w-5"/> </Button> </div> </CardHeader> <CardContent> <article className="prose prose-invert max-w-none prose-p:leading-relaxed prose-p:my-4"> <div dangerouslySetInnerHTML={{ __html: chapter.html }} /> </article> <div className="mt-6"> <DonationButtons/> </div> </CardContent> </Card> </motion.div> </div> ); };
+
+const TopNav = ({ onToggleTheme, dark }) => { const [open, setOpen] = useState(false); const Item = ({ href, children }) => ( <a href={href} className="px-3 py-2 rounded-xl hover:bg-white/10" onClick={() => setOpen(false)}> {children} </a> ); return ( <nav className="fixed z-40 top-0 inset-x-0 backdrop-blur bg-black/40 border-b border-white/10"> <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between"> <a href="#inicio" className="font-semibold tracking-tight flex items-center gap-2"> <Feather className="h-5 w-5"/> {CONFIG.siteTitle} </a> <div className="hidden md:flex items-center gap-2 text-sm"> <Item href="#capitulos">Capítulos</Item> <Item href="#sobre">Sobre</Item> <Item href="#apoyo">Colabora</Item> <Item href="#contacto">Contacto</Item> <Button variant="ghost" className="rounded-full" onClick={onToggleTheme} aria-label="Cambiar tema"> {dark ? <Sun className="h-4 w-4"/> : <Moon className="h-4 w-4"/>} </Button> </div> <Button variant="ghost" className="md:hidden rounded-full" onClick={() => setOpen(!open)} aria-label="Menú"> <Menu className="h-5 w-5"/> </Button> </div> {open && ( <div className="md:hidden px-4 pb-4 flex flex-col gap-2 text-sm"> <a href="#capitulos" className="px-3 py-2 rounded-xl hover:bg-white/10" onClick={() => setOpen(false)}>Capítulos</a> <a href="#sobre" className="px-3 py-2 rounded-xl hover:bg-white/10" onClick={() => setOpen(false)}>Sobre</a> <a href="#apoyo" className="px-3 py-2 rounded-xl hover:bg-white/10" onClick={() => setOpen(false)}>Colabora</a> <a href="#contacto" className="px-3 py-2 rounded-xl hover:bg-white/10" onClick={() => setOpen(false)}>Contacto</a> <Button variant="ghost" className="self-start rounded-full" onClick={() => { onToggleTheme(); setOpen(false); }}> {dark ? <Sun className="h-4 w-4"/> : <Moon className="h-4 w-4"/>} </Button> </div> )} </nav> ); };
+
+export default function LibroSite() { const [dark, setDark] = useDarkMode(); const [query, setQuery] = useState(""); const [open, setOpen] = useState(false); const [active, setActive] = useState(null);
+
+const published = useMemo( () => CHAPTERS.filter((c) => c.published).sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)), [] );
+
+const filtered = useMemo(() => { const q = query.trim().toLowerCase(); if (!q) return published; return published.filter((c) => [c.title, c.excerpt, c.html].some((t) => String(t).toLowerCase().includes(q)) ); }, [query, published]);
+
+const openChapter = (ch) => { setActive(ch); setOpen(true); }; const closeReader = () => { setOpen(false); setTimeout(() => setActive(null), 200); };
+
+return ( <div className="min-h-screen bg-gradient-to-b from-zinc-950 via-black to-zinc-900 text-white"> <TopNav onToggleTheme={() => setDark(!dark)} dark={dark} />
+
+{/* HERO */}
+  <Section id="inicio" className="pt-28">
+    <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-10 items-center">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight">{CONFIG.siteTitle}</h1>
+        <p className="mt-4 text-white/80 text-lg">{CONFIG.tagline}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button asChild className="rounded-2xl">
+            <a href="#capitulos"><BookOpen className="mr-2 h-4 w-4"/> Leer capítulos</a>
+          </Button>
+          {CONFIG.downloadUrl !== "#" && (
+            <Button variant="secondary" asChild className="rounded-2xl">
+              <a href={CONFIG.downloadUrl} target="_blank" rel="noreferrer"><Download className="mr-2 h-4 w-4"/> Descargar libro</a>
+            </Button>
+          )}
+          <Button variant="outline" asChild className="rounded-2xl">
+            <a href="#apoyo"><Heart className="mr-2 h-4 w-4"/> Apóyame</a>
+          </Button>
+        </div>
+        <div className="mt-4 text-sm text-white/60 flex items-center gap-2">
+          <span>Autor:</span> <span className="font-medium">{CONFIG.alias}</span>
+          <Button size="sm" variant="ghost" className="rounded-xl px-2 py-1 -ml-1" onClick={() => navigator.clipboard.writeText(CONFIG.alias)}>Copiar alias</Button>
+          <a href={CONFIG.socials.instagram} target="_blank" rel="noreferrer" className="hover:underline flex items-center gap-1"><Instagram className="h-4 w-4"/> Instagram</a>
+        </div>
+      </motion.div>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-3xl ring-1 ring-white/10 shadow-2xl">
+          <img src={CONFIG.heroImage} alt="Portada del libro" className="w-full h-full object-cover"/>
+        </div>
+      </motion.div>
+    </div>
+  </Section>
+
+  {/* CAPÍTULOS */}
+  <Section id="capitulos" className="py-16">
+    <div className="max-w-6xl mx-auto px-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <h2 className="text-2xl font-semibold">Capítulos publicados</h2>
+        <div className="flex items-center gap-2 w-full md:w-96">
+          <Search className="h-4 w-4 text-white/60"/>
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por título o texto..." className="bg-black/30 border-white/10"/>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="text-white/60">No hay resultados para tu búsqueda.</p>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((ch) => (
+            <ChapterCard key={ch.id} ch={ch} onOpen={openChapter}/>
+          ))}
+        </div>
+      )}
+    </div>
+  </Section>
+
+  {/* SOBRE */}
+  <Section id="sobre" className="py-16">
+    <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-10 items-start">
+      <div>
+        <h2 className="text-2xl font-semibold mb-3">Sobre la obra</h2>
+        <p className="text-white/80 leading-relaxed">
+          <em>Yo, la Sombra</em> es una historia oscura e introspectiva que recorre el hielo, el silencio y el olvido. 
+          Aquí publico cada capítulo con cuidado, manteniendo la coherencia del tono y la voz narrativa. 
+          Si te gusta lo que lees, tu colaboración ayuda a que esto continúe.
+        </p>
+        <div className="mt-6">
+          <DonationButtons/>
+        </div>
+      </div>
+      <Card className="bg-white/5 border-white/10">
+        <CardHeader>
+          <CardTitle className="text-xl">Autor</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-start gap-4">
+            <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-white/20 to-white/0 flex items-center justify-center">
+              <Feather className="h-6 w-6"/>
+            </div>
+            <div>
+              <p className="font-medium">{CONFIG.alias}</p>
+              <p className="text-sm text-white/70 mt-1">Escritor. Argentina. Trabajo independiente de narrativas oscuras y simbólicas.</p>
+              <div className="flex gap-3 mt-3 text-sm">
+                {CONFIG.socials.instagram && <a href={CONFIG.socials.instagram} target="_blank" rel="noreferrer" className="hover:underline inline-flex items-center gap-1"><Instagram className="h-4 w-4"/> Instagram</a>}
+                {CONFIG.socials.twitter && <a href={CONFIG.socials.twitter} target="_blank" rel="noreferrer" className="hover:underline inline-flex items-center gap-1"><Twitter className="h-4 w-4"/> X/Twitter</a>}
+                {CONFIG.socials.github && <a href={CONFIG.socials.github} target="_blank" rel="noreferrer" className="hover:underline inline-flex items-center gap-1"><Github className="h-4 w-4"/> Código</a>}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  </Section>
+
+  {/* APOYO */}
+  <Section id="apoyo" className="py-16">
+    <div className="max-w-6xl mx-auto px-4">
+      <h2 className="text-2xl font-semibold mb-4">Colabora con el proyecto</h2>
+      <p className="text-white/80 max-w-2xl">Si esta historia te acompaña, puedes apoyar su continuidad con una colaboración voluntaria. ¡Gracias por estar del otro lado!</p>
+      <div className="mt-6">
+        <DonationButtons/>
+      </div>
+    </div>
+  </Section>
+
+  {/* CONTACTO / NEWSLETTER */}
+  <Section id="contacto" className="py-16">
+    <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-10">
+      <Newsletter/>
+      <Card className="bg-white/5 border-white/10">
+        <CardHeader>
+          <CardTitle className="text-xl">Contacto</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-white/80 mb-3">¿Comentarios, propuestas o prensa? Escríbeme.</p>
+          <div className="flex flex-col gap-3">
+            <Button asChild className="rounded-2xl">
+              <a href="mailto:tucorreo@example.com?subject=Contacto%20por%20el%20libro"><Mail className="mr-2 h-4 w-4"/> Enviar correo</a>
+            </Button>
+            <Button variant="outline" className="rounded-2xl" onClick={() => navigator.share ? navigator.share({ title: CONFIG.siteTitle, text: CONFIG.tagline, url: window.location.href }) : navigator.clipboard.writeText(window.location.href)}>
+              <Share2 className="mr-2 h-4 w-4"/> Compartir sitio
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  </Section>
+
+  <footer className="py-10 border-t border-white/10">
+    <div className="max-w-6xl mx-auto px-4 text-sm text-white/60 flex flex-col md:flex-row items-center justify-between gap-4">
+      <p>© {new Date().getFullYear()} {CONFIG.alias}. Todos los derechos reservados.</p>
+      <div className="flex items-center gap-4">
+        <a className="hover:underline" href="#capitulos">Capítulos</a>
+        <a className="hover:underline" href="#sobre">Sobre</a>
+        <a className="hover:underline" href="#apoyo">Colabora</a>
+      </div>
+    </div>
+  </footer>
+
+  <ReaderModal open={open} onClose={closeReader} chapter={active}/>
+</div>
+
+); }
+
